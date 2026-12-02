@@ -1,0 +1,7 @@
+project_id = "rentloop"
+
+[functions.health-check]
+verify_jwt = false
+
+[functions.rental-assistant]
+verify_jwt = true
