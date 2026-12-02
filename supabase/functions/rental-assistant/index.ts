@@ -1,4 +1,12 @@
+// @ts-ignore Deno resolves npm: specifiers at runtime; plain TypeScript does not.
 import { createClient } from "npm:@supabase/supabase-js@2";
+
+const denoRuntime = (globalThis as unknown as {
+  Deno: {
+    env: { get(name: string): string | undefined };
+    serve(handler: (request: Request) => Response | Promise<Response>): void;
+  };
+}).Deno;
 
 const MAX_REQUEST_BYTES = 12_288;
 const MAX_QUESTION_LENGTH = 1_200;
@@ -14,7 +22,7 @@ const LOCAL_VITE_ORIGIN = "http://localhost:5173";
 
 function getCorsHeaders(request: Request): Record<string, string> {
   // Set FRONTEND_ORIGIN to the exact production frontend origin when deploying.
-  const configuredOrigin = Deno.env.get("FRONTEND_ORIGIN")?.trim();
+  const configuredOrigin = denoRuntime.env.get("FRONTEND_ORIGIN")?.trim();
   const allowedOrigins = new Set([LOCAL_VITE_ORIGIN]);
   if (configuredOrigin) allowedOrigins.add(configuredOrigin);
 
@@ -116,11 +124,11 @@ async function readLimitedBody(request: Request): Promise<string | null> {
 }
 
 function getPublishableKey(): string | null {
-  const directKey = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ??
-    Deno.env.get("SUPABASE_ANON_KEY");
+  const directKey = denoRuntime.env.get("SUPABASE_PUBLISHABLE_KEY") ??
+    denoRuntime.env.get("SUPABASE_ANON_KEY");
   if (directKey) return directKey;
 
-  const keyMapText = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+  const keyMapText = denoRuntime.env.get("SUPABASE_PUBLISHABLE_KEYS");
   if (!keyMapText) return null;
 
   try {
@@ -144,8 +152,8 @@ async function getGeminiResponse(
   question: string,
   products: ProductRow[],
 ): Promise<AssistantModelResponse | null> {
-  const apiKey = Deno.env.get("GEMINI_API_KEY");
-  const model = Deno.env.get("GEMINI_MODEL")?.trim() || DEFAULT_GEMINI_MODEL;
+  const apiKey = denoRuntime.env.get("GEMINI_API_KEY");
+  const model = denoRuntime.env.get("GEMINI_MODEL")?.trim() || DEFAULT_GEMINI_MODEL;
   if (!apiKey || !/^[a-zA-Z0-9.-]{1,100}$/.test(model)) return null;
 
   const catalog = products.map((product) => ({
@@ -288,7 +296,7 @@ async function handleRequest(request: Request): Promise<Response> {
     return jsonResponse({ error: "Question must be between 1 and 1,200 characters." }, request, 400);
   }
 
-  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const supabaseUrl = denoRuntime.env.get("SUPABASE_URL");
   const publishableKey = getPublishableKey();
   if (!supabaseUrl || !publishableKey) {
     return jsonResponse({ error: "Assistant is not configured." }, request, 503);
@@ -370,7 +378,7 @@ async function handleRequest(request: Request): Promise<Response> {
   return jsonResponse({ answer, recommendations }, request);
 }
 
-Deno.serve(async (request: Request) => {
+denoRuntime.serve(async (request: Request) => {
   try {
     return await handleRequest(request);
   } catch {
