@@ -1,4 +1,4 @@
-```json
+
 {
   "name": "rentloop",
   "private": true,
@@ -28,4 +28,4 @@
     "vite": "^8.3.4"
   }
 }
-```
+
