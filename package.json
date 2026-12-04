@@ -1,3 +1,4 @@
+```json
 {
   "name": "rentloop",
   "private": true,
@@ -6,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "start": "vite preview --host 0.0.0.0",
     "lint": "eslint .",
     "preview": "vite preview"
   },
@@ -26,3 +28,4 @@
     "vite": "^8.3.4"
   }
 }
+```
